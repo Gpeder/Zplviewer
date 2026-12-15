@@ -1,6 +1,7 @@
 import type { Aviso, Etiqueta, Linguagem } from './tipos'
 import { lerZPL } from './zpl'
 import { lerDPL } from './dpl'
+import { lerEPL } from './epl'
 import type { Caixa, Impresso } from './render'
 export * from './tipos'
 export * from './render'
@@ -10,9 +11,10 @@ export { mudarColunas } from './colunas'
 
 export function detectar(src: string): Linguagem {
   if (/[\^~](XA|FO|FD|FS|FT|A0|BY|XZ)/i.test(src)) return 'zpl'
+  if (/^\s*(N|P\d+(,\d+)?|q\d+|(A|B|LO)-?[\d<][^"\n]*,[^\n]*)\s*$/m.test(src) && !/^(<STX>|\x02)?L\s*$/m.test(src)) return 'epl'
   return 'dpl'
 }
-export const ler = (src: string, lg: Linguagem, dpi: number) => lg === 'zpl' ? lerZPL(src) : lerDPL(src, dpi)
+export const ler = (src: string, lg: Linguagem, dpi: number) => lg === 'zpl' ? lerZPL(src) : lg === 'epl' ? lerEPL(src, dpi) : lerDPL(src, dpi)
 
 /** Medidas do rolo, em mm. */
 export interface Papel {

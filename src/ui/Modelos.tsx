@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { imprimir, ler, trocarCampos, exemplo, acharCampos, type Linguagem } from '../motor'
+import { imprimir, ler, LINGUAGENS, trocarCampos, exemplo, acharCampos, type Linguagem } from '../motor'
 import { gerar, MODELOS, type Modelo } from '../modelos'
 import { Formas } from './Formas'
 import { Tinta } from './Rolo'
@@ -19,7 +19,7 @@ export function Modelos({ lgInicial, temCodigo, aoAbrir, aoUsarPapel, aoFechar }
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-linha bg-fundo px-5 py-3">
         <h2 id="tit-modelos" className="mr-auto text-[20px] font-semibold">Modelos prontos</h2>
         <div role="group" aria-label="Linguagem do modelo" className="flex gap-1">
-          {(['zpl', 'dpl'] as const).map(l => <button key={l} className={'botao ' + (lg === l ? 'forte' : '')} aria-pressed={lg === l} onClick={() => setLg(l)}>{l.toUpperCase()}</button>)}
+          {LINGUAGENS.map(l => <button key={l} className={'botao ' + (lg === l ? 'forte' : '')} aria-pressed={lg === l} onClick={() => setLg(l)}>{l.toUpperCase()}</button>)}
         </div>
         <button className="botao" onClick={() => ref.current?.close()}>Fechar</button>
       </div>

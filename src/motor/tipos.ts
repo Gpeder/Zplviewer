@@ -1,6 +1,7 @@
 /** Tudo aqui é medido em PONTOS da impressora (203 dpi = 8 pontos por mm). */
 export type Rot = 0 | 90 | 180 | 270
-export type Linguagem = 'zpl' | 'dpl'
+export type Linguagem = 'zpl' | 'dpl' | 'epl'
+export const LINGUAGENS: Linguagem[] = ['zpl', 'dpl', 'epl']
 export type Familia = 'condensada' | 'mono' | 'sans'
 
 export interface LinhaTexto { texto: string; x: number; base: number }

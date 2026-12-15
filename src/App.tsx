@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { acharCampos, adivinharPapel, conferir, corpoDe, temRabicho, detectar, exemplo, imprimir, ler, mudarColunas, revelar, trocarCampos, type Aviso, type Linguagem, type Papel } from './motor'
+import { acharCampos, adivinharPapel, conferir, corpoDe, temRabicho, detectar, exemplo, imprimir, ler, LINGUAGENS, mudarColunas, revelar, trocarCampos, type Aviso, type Linguagem, type Papel } from './motor'
 import { gerar, type Modelo } from './modelos'
 import { Modelos } from './ui/Modelos'
 import { Editor } from './ui/Editor'
@@ -182,7 +182,7 @@ export function App() {
         <div className="barra flex flex-wrap items-center gap-2 p-4 pb-0">
           <div className="flex gap-2 lg:hidden"><button className="botao" onClick={() => setGaleria(true)}>Modelos</button><Abrir aoReceber={receber} /></div>
           <Grupo rotulo="Linguagem">
-            {(['zpl', 'dpl'] as const).map(l => <button key={l} className="botao" aria-pressed={lg === l} onClick={() => mudar({ lg: l })}>{l.toUpperCase()}</button>)}
+            {LINGUAGENS.map(l => <button key={l} className="botao" aria-pressed={lg === l} onClick={() => mudar({ lg: l })}>{l.toUpperCase()}</button>)}
           </Grupo>
           <Grupo rotulo="Zoom">
             <button className="botao" aria-label="Diminuir" onClick={() => setZoom(Math.max(1, pxmm / 1.25))}>−</button>
@@ -266,6 +266,6 @@ export function App() {
 const Abrir = ({ aoReceber }: { aoReceber: (f: File[]) => void }) => (
   <label className="botao forte">
     Abrir .txt
-    <input type="file" multiple accept=".txt,.zpl,.dpl,.prn,.lbl,text/plain" className="sr-only" onChange={e => { aoReceber([...(e.target.files ?? [])]); e.target.value = '' }} />
+    <input type="file" multiple accept=".txt,.zpl,.dpl,.epl,.prn,.lbl,text/plain" className="sr-only" onChange={e => { aoReceber([...(e.target.files ?? [])]); e.target.value = '' }} />
   </label>
 )

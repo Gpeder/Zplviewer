@@ -43,6 +43,36 @@ export function mudarColunas({ src, lg, dpi, papel, n, valor }: Pedido): Resulta
     return { texto: ficam.join('\n'), papel: novo, valores }
   }
 
+  if (lg === 'epl') {
+    const pt = (v: number) => Math.round((v / 25.4) * dpi), rx = +(src.match(/^R(\d+),/m)?.[1] ?? 0), RE = /^(\s*(?:LO|LE|LW|LS|GG|GW|[ABbX]))(<\w+>|\d+)(,.*)$/
+    const tem = new Set<number>(), base: RegExpMatchArray[] = []
+    let atual = 0
+    const ficam = src.split('\n').filter(l => {
+      const m = l.match(RE)
+      if (!m) return true
+      const num = parseFloat(m[2][0] === '<' ? valor(m[2].slice(1, -1)) : m[2])
+      if (!isNaN(num)) atual = coluna(((num + rx) / dpi) * 25.4)
+      if (atual >= n) return false
+      tem.add(atual)
+      if (atual === 0) base.push(m)
+      return true
+    })
+    const extra = faltam(tem).flatMap(c => base.map(([, cmd, x, resto]) => {
+      const anda = pt(c * passoMM)
+      let novoX = String((parseFloat(x) || 0) + anda)
+      if (x[0] === '<') {
+        const campo = x.slice(1, -1), soma = String((parseFloat(valor(campo)) || 0) + anda)
+        if (/\d+$/.test(campo)) { const outro = campo.replace(/\d+$/, d => String(+d + c)); valores[outro] = soma; novoX = `<${outro}>` } else novoX = soma
+      }
+      // a caixa (X) guarda o fim, então o fim anda junto
+      if (/X$/.test(cmd)) resto = resto.replace(/^(,\d+,\d+,)(\d+)/, (_, a, f) => a + (+f + anda))
+      return cmd + novoX + resto
+    }))
+    const ult = ficam.reduce((u, l, i) => RE.test(l) ? i : u, -1)
+    ficam.splice(ult + 1, 0, ...extra)
+    return { texto: ficam.join('\n').replace(/^q\d+/m, `q${pt(largTotal)}`), papel: novo, valores }
+  }
+
   const pt = (mm: number) => Math.round((mm / 25.4) * dpi), mm = (p: number) => (p / dpi) * 25.4
   // cada ^XA...^XZ é uma etiqueta
   const texto = src.split(/(?<=\^XZ)/i).map(bloco => {

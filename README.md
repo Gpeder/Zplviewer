@@ -1,4 +1,4 @@
-# Visualizador de etiquetas (ZPL e DPL)
+# Visualizador de etiquetas (ZPL, DPL e EPL)
 
 Simula como a etiqueta vai sair na impressora. Funciona sem internet e não envia nada pra fora.
 
@@ -30,15 +30,18 @@ Colunas em arquivos separados (zpl1 a zpl4): solte os quatro juntos, ele junta.
 
 ## Modelos prontos
 
-O botão **Modelos** abre etiquetas prontas em ZPL ou DPL. **Só o papel** mantém o seu código e troca só as medidas.
+O botão **Modelos** abre etiquetas prontas em ZPL, DPL ou EPL. **Só o papel** mantém o seu código e troca só as medidas.
 
-Pra criar outro modelo, copie um da lista em `src/modelos.ts` e mude os números (em mm).
+Pra criar outro modelo, copie um da lista em `src/modelos.ts` e mude os números (em mm). A letra se ajusta ao espaço sozinha.
+
+Use só dado de mentira nos modelos. Nada de produto ou cliente de verdade.
 
 ## Onde fica cada coisa
 
 - `src/modelos.ts`: modelos prontos
 - `src/motor/zpl.ts`: lê ZPL
 - `src/motor/dpl.ts`: lê DPL
+- `src/motor/epl.ts`: lê EPL
 - `src/motor/barras.ts`: códigos de barras
 - `src/motor/render.ts`: desenha os pontos e o efeito do calor
 - `src/motor/index.ts`: estima o papel e acha o que corta
