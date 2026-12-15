@@ -111,8 +111,8 @@ export function lerDPL(src: string, dpi: number): Etiqueta[] {
       if (id !== '9') {
         const k = dpi / 203, [fh, fw, gap] = FONTES[+id]
         alt = fh * mh * k
-        base = id === '0' || id === '7' || id === '8' ? alt : alt * 0.8
-        const cap = id === '0' ? alt : base
+        base = alt // a maiúscula ocupa a altura toda (conferido numa etiqueta impressa)
+        const cap = alt
         fonte = { familia: 'mono', tam: cap / 0.73, peso: 500, escalaX: (fw * mw * k) / ((cap / 0.73) * 0.53), passo: (fw + gap) * mw * k }
         if (id === '0') dado = dado.toUpperCase()
       } else {

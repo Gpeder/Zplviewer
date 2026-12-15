@@ -24,8 +24,19 @@ npm run build:unico   # cria dist-unico/index.html
 
 Colunas em arquivos separados (zpl1 a zpl4): solte os quatro juntos, ele junta.
 
+## Colunas
+
+**+ Adicionar** copia a 1ª coluna pro lado, já no código. Pra pôr várias de uma vez, digite o número e dê Enter. **−** tira a última coluna do código. **Desfazer** volta.
+
+## Modelos prontos
+
+O botão **Modelos** abre etiquetas prontas em ZPL ou DPL. **Só o papel** mantém o seu código e troca só as medidas.
+
+Pra criar outro modelo, copie um da lista em `src/modelos.ts` e mude os números (em mm).
+
 ## Onde fica cada coisa
 
+- `src/modelos.ts`: modelos prontos
 - `src/motor/zpl.ts`: lê ZPL
 - `src/motor/dpl.ts`: lê DPL
 - `src/motor/barras.ts`: códigos de barras

@@ -40,3 +40,21 @@ export function Papeis({ salvos, aoUsar, aoSalvar, aoApagar }: { salvos: { nome:
     </div>
   )
 }
+
+/** Menos, mais, ou digitar quantas e dar Enter. */
+export function Colunas({ n, aoMudar }: { n: number; aoMudar: (n: number) => void }) {
+  const [t, setT] = useState<string | null>(null)
+  const por = (v: number) => { setT(null); if (v >= 1) aoMudar(Math.min(12, v)) }
+  return (
+    <div role="group" aria-label="Colunas" className="flex items-center">
+      <button className="botao rounded-r-none!" aria-label="Tirar a última coluna" disabled={n <= 1} onClick={() => por(n - 1)}>−</button>
+      <label className="botao rounded-none! border-x-0! px-2!">
+        <input id="colunas" inputMode="numeric" className="h-7 w-9 rounded bg-white text-center text-[#0d3b63]" value={t ?? n} title="Digite quantas colunas e aperte Enter"
+          onFocus={e => e.target.select()} onChange={e => setT(e.target.value.replace(/\D/g, ''))}
+          onBlur={() => { if (t !== null) por(+t) }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setT(null) }} />
+        {n > 1 ? 'colunas' : 'coluna'}
+      </label>
+      <button className="botao rounded-l-none!" onClick={() => por(n + 1)}>+ Adicionar</button>
+    </div>
+  )
+}

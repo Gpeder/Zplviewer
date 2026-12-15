@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { Formas } from './Formas'
 import { revelar, type Caixa, type Etiqueta, type Impresso, type Papel } from '../motor'
 
 export interface Folha { et: Etiqueta; imp: Impresso; cortados: Set<number> }
@@ -20,9 +21,7 @@ export function Rolo({ folhas, papel, dpi, pxmm, calor, linha, aoEscolher }: {
       <div className="forro absolute" style={{ left: REGUA, top: REGUA, width: W, height: H }}>
         {folhas.map((f, i) => (
           <div key={i} className="absolute" style={{ left: BORDA * pxmm, top: (papel.vaoV + i * passo) * pxmm, width: largTotal * pxmm, height: papel.alt * pxmm }}>
-            {Array.from({ length: papel.colunas }, (_, c) => (
-              <div key={c} className="etq absolute top-0 h-full" style={{ left: (papel.margem + c * (papel.larg + papel.vao)) * pxmm, width: papel.larg * pxmm, borderRadius: Math.min(1.2, papel.alt / 8) * pxmm }} />
-            ))}
+            <Formas papel={papel} pxmm={pxmm} />
             <Tinta folha={f} escala={(pxmm * 25.4) / dpi} calor={calor} />
             <Marcas folha={f} linha={linha} aoEscolher={aoEscolher} />
           </div>
@@ -32,7 +31,7 @@ export function Rolo({ folhas, papel, dpi, pxmm, calor, linha, aoEscolher }: {
   )
 }
 
-function Tinta({ folha, escala, calor }: { folha: Folha; escala: number; calor: number }) {
+export function Tinta({ folha, escala, calor }: { folha: Folha; escala: number; calor: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const nitidez = Math.ceil(escala * Math.min(2, window.devicePixelRatio || 1))
   useEffect(() => { if (ref.current) revelar(ref.current, folha.imp, nitidez, calor) }, [folha, nitidez, calor])

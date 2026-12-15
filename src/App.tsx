@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { acharCampos, adivinharPapel, conferir, detectar, exemplo, imprimir, ler, revelar, trocarCampos, type Aviso, type Linguagem, type Papel } from './motor'
+import { acharCampos, adivinharPapel, conferir, corpoDe, temRabicho, detectar, exemplo, imprimir, ler, mudarColunas, revelar, trocarCampos, type Aviso, type Linguagem, type Papel } from './motor'
+import { gerar, type Modelo } from './modelos'
+import { Modelos } from './ui/Modelos'
 import { Editor } from './ui/Editor'
-import { Grupo, Num, Papeis } from './ui/Campos'
+import { Colunas, Grupo, Num, Papeis } from './ui/Campos'
 import { Rolo, type Folha } from './ui/Rolo'
 import { guardar, lembrar, lerArquivo, salvarImagem } from './util'
 
@@ -20,6 +22,8 @@ export function App() {
   const [zoom, setZoom] = useState<number | null>(null) // px por mm; null = ajustar na tela
   const [linha, setLinha] = useState<number | null>(null)
   const [solta, setSolta] = useState(false)
+  const [galeria, setGaleria] = useState(false)
+  const [antes, setAntes] = useState<Arquivo | null>(null) // pra desfazer a troca de colunas
   const [salvos, setSalvos] = useState<{ nome: string; papel: Papel }[]>(() => lembrar('papeis', []))
 
   const arq = arquivos.find(a => a.id === ativo) ?? arquivos[0]
@@ -31,7 +35,7 @@ export function App() {
   useEffect(() => guardar('valores', valores), [valores])
   useEffect(() => guardar('dpi', dpi), [dpi])
   useEffect(() => guardar('papeis', salvos), [salvos])
-  useEffect(() => { setCalorMao(null); setLinha(null) }, [arq.id])
+  useEffect(() => { setCalorMao(null); setLinha(null); setAntes(null) }, [arq.id])
 
   // ---- simulação
   const campos = useMemo(() => acharCampos(arq.texto), [arq.texto])
@@ -98,6 +102,22 @@ export function App() {
     return () => { removeEventListener('dragenter', entra); removeEventListener('dragleave', sai); removeEventListener('dragover', por); removeEventListener('drop', cai) }
   }, [receber])
   const abrir = (a: Arquivo) => { setArquivos(as => [...as, a]); setAtivo(a.id) }
+  const porColunas = (n: number) => {
+    if (n === papel.colunas) return
+    const r = mudarColunas({ src: arq.texto, lg, dpi, papel, n, valor })
+    setAntes(arq); setLinha(null)
+    setValores(v => ({ ...v, ...Object.fromEntries(Object.entries(r.valores).map(([c, x]) => [chave(c), x])) }))
+    mudar({ texto: r.texto, papel: r.papel })
+  }
+  const abrirModelo = (m: Modelo, l: Linguagem) => {
+    const nomes = new Set(arquivos.map(a => a.nome))
+    let nome = `${m.id}-${l}.txt`
+    for (let n = 2; nomes.has(nome); n++) nome = `${m.id}-${l}-${n}.txt`
+    const a = { ...criar(nome, gerar(m, l, dpi)), lg: l, papel: { ...m.papel } }
+    setValores(v => ({ ...v, ...Object.fromEntries(Object.entries(m.valores).map(([c, x]) => [nome + '/' + c, x])) }))
+    // a aba vazia do começo dá lugar ao modelo
+    setArquivos(as => [...as.filter(x => x.texto.trim()), a]); setAtivo(a.id); setGaleria(false)
+  }
   const fechar = (id: string) => {
     const resto = arquivos.filter(a => a.id !== id), l = resto.length ? resto : [criar('etiqueta-1.txt', '')]
     setArquivos(l); if (id === arq.id) setAtivo(l[0].id)
@@ -122,8 +142,11 @@ export function App() {
       {/* ---------- código ---------- */}
       <section className="flex flex-col gap-4 p-4 lg:h-full lg:w-[430px] lg:shrink-0 lg:overflow-y-auto">
         <header className="flex items-center justify-between gap-3">
-          <h1 className="text-[22px] leading-tight font-semibold">Visualizador de etiquetas</h1>
-          <div className="max-lg:hidden"><Abrir aoReceber={receber} /></div>
+          <h1 className="text-[20px] leading-tight font-semibold">Visualizador de etiquetas</h1>
+          <div className="flex gap-2 max-lg:hidden">
+            <button className="botao" onClick={() => setGaleria(true)}>Modelos</button>
+            <Abrir aoReceber={receber} />
+          </div>
         </header>
 
         <div className="flex flex-wrap gap-2" role="group" aria-label="Arquivos abertos">
@@ -137,7 +160,7 @@ export function App() {
         </div>
 
         <div className="h-[280px] shrink-0 lg:h-auto lg:min-h-[240px] lg:flex-1">
-          <Editor key={arq.id} texto={arq.texto} aoMudar={t => mudar({ texto: t })} linha={linha} avisos={avisos} aoClicar={setLinha} />
+          <Editor key={arq.id} texto={arq.texto} aoMudar={t => { setAntes(null); mudar({ texto: t }) }} linha={linha} avisos={avisos} aoClicar={setLinha} />
         </div>
 
         {campos.length > 0 && (
@@ -157,7 +180,7 @@ export function App() {
       {/* ---------- simulação ---------- */}
       <main className="mesa flex min-w-0 flex-1 flex-col max-lg:order-first lg:h-full">
         <div className="barra flex flex-wrap items-center gap-2 p-4 pb-0">
-          <div className="lg:hidden"><Abrir aoReceber={receber} /></div>
+          <div className="flex gap-2 lg:hidden"><button className="botao" onClick={() => setGaleria(true)}>Modelos</button><Abrir aoReceber={receber} /></div>
           <Grupo rotulo="Linguagem">
             {(['zpl', 'dpl'] as const).map(l => <button key={l} className="botao" aria-pressed={lg === l} onClick={() => mudar({ lg: l })}>{l.toUpperCase()}</button>)}
           </Grupo>
@@ -167,20 +190,30 @@ export function App() {
             <button className="botao" aria-pressed={zoom === REAL} onClick={() => setZoom(REAL)} title="Aproximado: depende do seu monitor">Tamanho real</button>
             <button className="botao" aria-label="Aumentar" onClick={() => setZoom(Math.min(40, pxmm * 1.25))}>+</button>
           </Grupo>
+          <Colunas n={papel.colunas} aoMudar={porColunas} />
+          {antes && <button className="botao" onClick={() => { mudar(antes); setAntes(null) }}>Desfazer</button>}
           <button className="botao" aria-pressed={girar} onClick={() => setGirar(!girar)} title="Use se a sua impressora solta a etiqueta de ponta-cabeça">Girar 180°</button>
           <button className="botao sm:ml-auto" onClick={exportar} disabled={!folhas.length}>Salvar imagem</button>
         </div>
 
         <div ref={palco} className="relative m-4 min-h-[240px] flex-1 overflow-auto">
           {folhas.length ? <Rolo folhas={folhas} papel={papel} dpi={dpi} pxmm={pxmm} calor={calor} linha={linha} aoEscolher={setLinha} />
-            : <p className="mx-auto mt-16 max-w-sm text-center text-[18px]">{falha ? `Não consegui ler: ${falha}` : 'Solte o .txt aqui ou cole o código.'}</p>}
+            : <div className="barra mx-auto mt-16 max-w-sm text-center text-[18px]">
+              <p className="mb-4">{falha ? `Não consegui ler: ${falha}` : 'Solte o .txt aqui, cole o código ou comece de um modelo.'}</p>
+              <button className="botao" onClick={() => setGaleria(true)}>Escolher um modelo</button>
+            </div>}
         </div>
 
         <div className="overflow-y-auto bg-fundo text-tinta lg:max-h-[46%]">
           <div className="flex flex-wrap items-end gap-x-3 gap-y-2 border-b border-linha px-4 py-3">
+            <label className="text-[14px] text-suave">Formato
+              <select className="entrada mt-0.5 block w-52!" value={papel.formato ?? 'reta'} onChange={e => mudar({ papel: { ...papel, formato: e.target.value as Papel['formato'], corpo: papel.corpo ?? Math.round(papel.larg * 0.62) } })}>
+                <option value="reta">Reta</option><option value="rabichoD">Rabicho à direita</option><option value="rabichoE">Rabicho à esquerda</option><option value="finoD">Rabicho fino à direita</option><option value="finoE">Rabicho fino à esquerda</option>
+              </select>
+            </label>
             <Num r="Largura" u="mm" v={papel.larg} m={v => mudar({ papel: { ...papel, larg: Math.max(3, v) } })} />
+            {temRabicho(papel) && <Num r="Corpo" u="mm" v={corpoDe(papel)} m={v => mudar({ papel: { ...papel, corpo: Math.max(5, v) } })} />}
             <Num r="Altura" u="mm" v={papel.alt} m={v => mudar({ papel: { ...papel, alt: Math.max(3, v) } })} />
-            <Num r="Colunas" v={papel.colunas} passo={1} m={v => mudar({ papel: { ...papel, colunas: Math.min(12, Math.max(1, Math.round(v))) } })} />
             <Num r="Vão" u="mm" v={papel.vao} m={v => mudar({ papel: { ...papel, vao: Math.max(0, v) } })} />
             <Num r="Margem" u="mm" v={papel.margem} m={v => mudar({ papel: { ...papel, margem: Math.max(0, v) } })} />
             <label className="text-[14px] text-suave">Impressora
@@ -224,6 +257,7 @@ export function App() {
         </div>
       </main>
 
+      {galeria && <Modelos lgInicial={lg} temCodigo={!!arq.texto.trim()} aoFechar={() => setGaleria(false)} aoAbrir={abrirModelo} aoUsarPapel={m => { mudar({ papel: { ...m.papel } }); setGaleria(false) }} />}
       {solta && <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-[#0d3b63ee] text-[32px] font-semibold text-white">Solte o arquivo aqui</div>}
     </div>
   )
