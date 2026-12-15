@@ -1,0 +1,42 @@
+import { useState, type ReactNode } from 'react'
+import type { Papel } from '../motor'
+
+export const Grupo = ({ rotulo, children }: { rotulo: string; children: ReactNode }) =>
+  <div role="group" aria-label={rotulo} className="flex [&>.botao]:rounded-none [&>.botao:first-child]:rounded-l [&>.botao:last-child]:rounded-r [&>.botao+.botao]:border-l-0">{children}</div>
+
+/** Campo numérico que aceita vírgula e só aplica número válido. Setas mudam o valor. */
+export function Num({ r, u, v, m, passo = 0.5 }: { r: string; u?: string; v: number; m: (v: number) => void; passo?: number }) {
+  const [t, setT] = useState<string | null>(null)
+  const aplica = (s: string) => { const n = parseFloat(s.replace(',', '.')); if (!isNaN(n) && n < 500) m(n) }
+  return (
+    <label className="text-[14px] text-suave">{r}{u && ` (${u})`}
+      <input inputMode="decimal" className="entrada mt-0.5 block w-20!" value={t ?? String(+v.toFixed(2)).replace('.', ',')}
+        onChange={e => { setT(e.target.value); aplica(e.target.value) }} onBlur={() => setT(null)}
+        onKeyDown={e => { const s = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0; if (s) { e.preventDefault(); setT(null); m(+(v + s * passo).toFixed(2)) } }} />
+    </label>
+  )
+}
+
+/** Guarda medidas de papel com nome, pra usar de novo em outro arquivo. */
+export function Papeis({ salvos, aoUsar, aoSalvar, aoApagar }: { salvos: { nome: string; papel: Papel }[]; aoUsar: (p: Papel) => void; aoSalvar: (n: string) => void; aoApagar: (n: string) => void }) {
+  const [nome, setNome] = useState<string | null>(null), [usado, setUsado] = useState('')
+  if (nome !== null) return (
+    <form className="flex items-end gap-2" onSubmit={e => { e.preventDefault(); if (nome.trim()) { aoSalvar(nome.trim()); setUsado(nome.trim()) } setNome(null) }}>
+      <label className="text-[14px] text-suave">Nome do papel<input autoFocus className="entrada mt-0.5 block w-40!" value={nome} placeholder="Roupa 4 colunas" onChange={e => setNome(e.target.value)} /></label>
+      <button className="botao forte">Salvar</button>
+    </form>
+  )
+  return (
+    <div className="flex items-end gap-2">
+      {salvos.length > 0 && (
+        <label className="text-[14px] text-suave">Papel salvo
+          <select className="entrada mt-0.5 block w-40!" value={usado} onChange={e => { setUsado(e.target.value); const s = salvos.find(x => x.nome === e.target.value); if (s) aoUsar({ ...s.papel }) }}>
+            <option value="">Escolher</option>{salvos.map(s => <option key={s.nome}>{s.nome}</option>)}
+          </select>
+        </label>
+      )}
+      <button className="botao" onClick={() => setNome('')}>Salvar papel</button>
+      {usado && salvos.some(s => s.nome === usado) && <button className="botao" aria-label={`Apagar ${usado}`} onClick={() => { aoApagar(usado); setUsado('') }}>×</button>}
+    </div>
+  )
+}
