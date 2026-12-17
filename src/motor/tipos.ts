@@ -10,10 +10,22 @@ export interface LinhaTexto {
   base: number
 }
 
+export interface Codigo {
+  tipo: string
+  texto: string
+  fina: number
+  larga: number
+  legenda: boolean
+  acima: boolean
+  dv: boolean
+  ecc?: string
+}
+
 export type Desenho =
   | { t: 'texto'; linhas: LinhaTexto[]; fonte: Fonte }
   | {
       t: 'barras'
+      codigo: Codigo
       barras: [number, number][]
       altura: number
       guarda?: number
@@ -21,7 +33,15 @@ export type Desenho =
       legenda?: LinhaTexto[]
       fonte?: Fonte
     }
-  | { t: 'matriz'; px: ArrayLike<number>; cols: number; rows: number; mx: number; my: number }
+  | {
+      t: 'matriz'
+      codigo?: Codigo
+      px: ArrayLike<number>
+      cols: number
+      rows: number
+      mx: number
+      my: number
+    }
   | { t: 'caixa'; esp: number; espV?: number; raio: number }
   | { t: 'elipse'; esp: number }
   | { t: 'diagonal'; esp: number; sentido: 'R' | 'L' }
@@ -49,6 +69,8 @@ export interface Item {
 }
 
 export interface Aviso {
+  // [etiqueta, item] de cada coisa cortada.
+  itens?: [number, number][]
   nivel: 'erro' | 'alerta' | 'info'
   texto: string
   linha?: number

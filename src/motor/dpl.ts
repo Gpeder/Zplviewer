@@ -462,7 +462,17 @@ export function lerDPL(src: string, dpi: number): Etiqueta[] {
       } else if (tipo === 'code93') extra = { includecheck: true }
       else if (tipo === 'gs1-128' && t[0] !== '(')
         t = t.length === 19 || t.length === 20 ? `(00)${t.slice(-18)}` : `(01)${t}`
-      const s: Simbolo = linear({ tipo, texto: t, fina, larga, altura, legenda, mostrar, extra })
+      const s: Simbolo = linear({
+        tipo,
+        texto: t,
+        fina,
+        larga,
+        altura,
+        legenda,
+        mostrar,
+        extra,
+        dv: id.toUpperCase() === 'J',
+      })
       if (fina <= 1 && dpi <= 203)
         avisar('info', `${rotulo} com barra de 1 ponto. É bem fino, teste no leitor.`)
       por(s.w, s.h, s.desenho, rotulo)

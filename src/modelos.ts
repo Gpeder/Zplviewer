@@ -1,5 +1,6 @@
 import type { Linguagem, Papel } from './motor'
 import { fontesEPL } from './motor/epl'
+import { combinar, type Letra } from './motor/letras'
 
 // Medidas em mm, a partir do canto superior esquerdo.
 type Item = { x: number; y: number; larg: number; alt: number } & (
@@ -202,33 +203,11 @@ export const MODELOS: Modelo[] = [
   },
 ]
 
-interface Letra {
-  cod: string
-  alt: number
-  passo: number
-}
-
 function maiorLetra(lista: Letra[], alt: number, larg: number, max: number) {
   const cabe = lista.filter(l => l.alt <= alt * 1.04 && l.passo * max <= larg * 1.01)
   const menor = lista.reduce((a, b) => (b.passo < a.passo || (b.passo === a.passo && b.alt < a.alt) ? b : a))
   return cabe.sort((a, b) => b.alt * Math.sqrt(b.passo) - a.alt * Math.sqrt(a.passo))[0] ?? menor
 }
-function combinar(
-  f: { cod: string; w: number; h: number; gap: number }[],
-  junta: (cod: string, mx: number, my: number) => string,
-  ponto: number,
-) {
-  const out: Letra[] = []
-  for (const q of f)
-    for (const mx of [1, 2, 3])
-      for (const my of [1, 2, 3]) {
-        const r = (q.w * mx) / (q.h * my)
-        if (r >= 0.36 && r <= 0.75)
-          out.push({ cod: junta(q.cod, mx, my), alt: q.h * my * ponto, passo: (q.w + q.gap) * mx * ponto })
-      }
-  return out
-}
-
 export function gerar(m: Modelo, lg: Linguagem, dpi: number) {
   const ponto = 25.4 / dpi,
     pt = (mm: number) => Math.round(mm / ponto)

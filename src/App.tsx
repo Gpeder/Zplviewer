@@ -3,6 +3,8 @@ import {
   acharCampos,
   adivinharPapel,
   conferir,
+  corrigir,
+  passar,
   corpoDe,
   temRabicho,
   detectar,
@@ -20,6 +22,7 @@ import {
 import { gerar, type Modelo } from './modelos'
 import { Modelos } from './ui/Modelos'
 import { Editor } from './ui/Editor'
+import { Converter } from './ui/Converter'
 import { Colunas, Grupo, Num, Papeis } from './ui/Campos'
 import { Rolo, type Folha } from './ui/Rolo'
 import { guardar, lembrar, lerArquivo, salvarImagem } from './util'
@@ -30,6 +33,7 @@ interface Arquivo {
   texto: string
   papel: Papel | null
   lg: Linguagem | null
+  notas?: string[]
 }
 const criar = (nome: string, texto: string): Arquivo => ({
   id: Math.random().toString(36).slice(2),
@@ -55,6 +59,8 @@ export function App() {
   const [linha, setLinha] = useState<number | null>(null)
   const [solta, setSolta] = useState(false)
   const [galeria, setGaleria] = useState(false)
+  const [convertendo, setConvertendo] = useState(false)
+  const [motivo, setMotivo] = useState('')
   const [antes, setAntes] = useState<Arquivo | null>(null)
   const [salvos, setSalvos] = useState<{ nome: string; papel: Papel }[]>(() => lembrar('papeis', []))
 
@@ -72,7 +78,9 @@ export function App() {
     setCalorMao(null)
     setLinha(null)
     setAntes(null)
+    setConvertendo(false)
   }, [arq.id])
+  useEffect(() => setMotivo(''), [valores, dpi, arq.papel, arq.id])
 
   const campos = useMemo(() => acharCampos(arq.texto), [arq.texto])
   const chave = (c: string) => arq.nome + '/' + c
@@ -93,12 +101,13 @@ export function App() {
   const largTotal = papel.margem * 2 + papel.colunas * papel.larg + (papel.colunas - 1) * papel.vao
   const { folhas, avisos } = useMemo(() => {
     const juntos = new Map<string, Aviso>()
-    const folhas: Folha[] = ets.slice(0, MAX).map(et => {
+    const folhas: Folha[] = ets.slice(0, MAX).map((et, e) => {
       const imp = imprimir(et, (largTotal / 25.4) * dpi, (papel.alt / 25.4) * dpi, girar),
         r = conferir(et, imp, papel, dpi)
       for (const a of [...r.avisos, ...et.avisos]) {
-        const j = juntos.get(a.texto) ?? { ...a, linhas: [] }
+        const j = juntos.get(a.texto) ?? { ...a, linhas: [], itens: [] }
         juntos.set(a.texto, j)
+        for (const [, i] of a.itens ?? []) j.itens!.push([e, i])
         if (a.linha !== undefined && !j.linhas!.includes(a.linha)) j.linhas!.push(a.linha)
       }
       return { et, imp, cortados: r.cortados }
@@ -180,6 +189,12 @@ export function App() {
     setArquivos(as => [...as, a])
     setAtivo(a.id)
   }
+  const nomeLivre = (base: string, l: Linguagem) => {
+    const nomes = new Set(arquivos.map(a => a.nome))
+    let nome = `${base}-${l}.txt`
+    for (let n = 2; nomes.has(nome); n++) nome = `${base}-${l}-${n}.txt`
+    return nome
+  }
   const porColunas = (n: number) => {
     if (n === papel.colunas) return
     const r = mudarColunas({ src: arq.texto, lg, dpi, papel, n, valor })
@@ -191,10 +206,27 @@ export function App() {
     }))
     mudar({ texto: r.texto, papel: r.papel })
   }
+  const consertar = (lista: Aviso[]) => {
+    // O mesmo texto repetido nas outras colunas é corrigido junto.
+    const nome = ([e, i]: [number, number]) => ets[e].itens[i].tipo + ets[e].itens[i].conteudo
+    const nomes = new Set(lista.flatMap(a => a.itens ?? []).map(nome))
+    const alvos = avisos.flatMap(a => a.itens ?? []).filter(x => nomes.has(nome(x)))
+    const r = corrigir({ src: arq.texto, lg, dpi, papel, girar, valor, alvos })
+    if (r.texto !== arq.texto) {
+      setAntes(arq)
+      mudar({ texto: r.texto })
+    }
+    setMotivo(r.motivo)
+  }
+  const converterPara = (l: Linguagem) => {
+    setConvertendo(false)
+    const r = passar({ src: arq.texto, de: lg, para: l, dpi, papel, valor })
+    const nome = nomeLivre(arq.nome.replace(/\.\w+$/, '').replace(/-(zpl|dpl|epl)(-\d+)?$/i, ''), l)
+    setValores(v => ({ ...v, ...Object.fromEntries(campos.map(c => [nome + '/' + c, valor(c)])) }))
+    abrir({ ...criar(nome, r.texto), lg: l, papel: { ...papel }, notas: r.notas })
+  }
   const abrirModelo = (m: Modelo, l: Linguagem) => {
-    const nomes = new Set(arquivos.map(a => a.nome))
-    let nome = `${m.id}-${l}.txt`
-    for (let n = 2; nomes.has(nome); n++) nome = `${m.id}-${l}-${n}.txt`
+    const nome = nomeLivre(m.id, l)
     const a = { ...criar(nome, gerar(m, l, dpi)), lg: l, papel: { ...m.papel } }
     setValores(v => ({
       ...v,
@@ -240,6 +272,7 @@ export function App() {
           .filter(s => s.it.linha === linha)
   const mm = (p: number) => ((p / dpi) * 25.4).toFixed(1).replace('.', ',')
   const copias = ets.reduce((s, e) => s + e.quantidade, 0)
+  const cortes = avisos.filter(a => a.itens?.length)
   const graves = avisos.filter(a => a.nivel !== 'info').length
 
   return (
@@ -247,7 +280,14 @@ export function App() {
       <section className="flex flex-col gap-4 p-4 lg:h-full lg:w-[430px] lg:shrink-0 lg:overflow-y-auto">
         <header className="flex items-center justify-between gap-3">
           <h1 className="text-[20px] leading-tight font-semibold">Visualizador de etiquetas</h1>
-          <div className="flex gap-2 max-lg:hidden">
+          <div className="flex gap-2 max-lg:hidden [&_.botao]:px-2.5!">
+            <Converter
+              de={lg}
+              pode={ets.length > 0}
+              aberto={convertendo}
+              aoAbrir={setConvertendo}
+              aoEscolher={converterPara}
+            />
             <button className="botao" onClick={() => setGaleria(true)}>
               Modelos
             </button>
@@ -294,6 +334,7 @@ export function App() {
             texto={arq.texto}
             aoMudar={t => {
               setAntes(null)
+              setMotivo('')
               mudar({ texto: t })
             }}
             linha={linha}
@@ -330,6 +371,13 @@ export function App() {
             <button className="botao" onClick={() => setGaleria(true)}>
               Modelos
             </button>
+            <Converter
+              de={lg}
+              pode={ets.length > 0}
+              aberto={convertendo}
+              aoAbrir={setConvertendo}
+              aoEscolher={converterPara}
+            />
             <Abrir aoReceber={receber} />
           </div>
           <Grupo rotulo="Linguagem">
@@ -512,18 +560,51 @@ export function App() {
 
           <div className="grid gap-x-8 gap-y-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]">
             <div>
-              <h2 className="font-semibold">
-                {folhas.length === 0
-                  ? 'Nada pra conferir ainda'
-                  : graves
-                    ? `${graves} ${graves > 1 ? 'problemas' : 'problema'} pra ver`
-                    : 'Nada cortando'}
-              </h2>
+              {arq.notas && (
+                <div className="mb-3 rounded border border-linha bg-campo px-3 py-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <b className="font-semibold">
+                      Convertido pra {lg.toUpperCase()}. Imprima uma de teste antes de usar.
+                    </b>
+                    <button
+                      className="px-1 text-suave"
+                      aria-label="Fechar recado da conversão"
+                      onClick={() => mudar({ notas: undefined })}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <ul className="list-disc pl-5 text-[15px]">
+                    {arq.notas.map(n => (
+                      <li key={n}>{n}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <h2 className="font-semibold">
+                  {folhas.length === 0
+                    ? 'Nada pra conferir ainda'
+                    : graves
+                      ? `${graves} ${graves > 1 ? 'problemas' : 'problema'} pra ver`
+                      : 'Nada cortando'}
+                </h2>
+                {cortes.length > 1 && (
+                  <button className="font-medium text-marca" onClick={() => consertar(cortes)}>
+                    Corrigir todos os cortes
+                  </button>
+                )}
+              </div>
+              {motivo && (
+                <p role="status" className="mt-1 text-corte">
+                  {motivo}
+                </p>
+              )}
               <ul className="mt-1">
                 {avisos.map((a, i) => (
-                  <li key={i}>
+                  <li key={i} className="flex items-start gap-3">
                     <button
-                      className="flex w-full gap-2 py-1 text-left leading-snug hover:underline disabled:cursor-default disabled:no-underline"
+                      className="flex min-w-0 flex-1 gap-2 py-1 text-left leading-snug hover:underline disabled:cursor-default disabled:no-underline"
                       disabled={a.linha === undefined}
                       onClick={() => setLinha(a.linha ?? null)}
                     >
@@ -544,6 +625,11 @@ export function App() {
                         )}
                       </span>
                     </button>
+                    {a.itens!.length > 0 && (
+                      <button className="botao h-8! px-3!" onClick={() => consertar([a])}>
+                        Corrigir
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

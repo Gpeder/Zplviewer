@@ -1,13 +1,12 @@
 import type { Aviso, Etiqueta, Linguagem } from './tipos'
-import { lerZPL } from './zpl'
-import { lerDPL } from './dpl'
-import { lerEPL } from './epl'
 import type { Caixa, Impresso } from './render'
 export * from './tipos'
 export * from './render'
 export * from './campos'
 export { carregarFontes } from './fontes'
 export { mudarColunas } from './colunas'
+export { ler } from './geral'
+export { corrigir, passar } from './corrigir'
 
 export function detectar(src: string): Linguagem {
   if (/[\^~](XA|FO|FD|FS|FT|A0|BY|XZ)/i.test(src)) return 'zpl'
@@ -18,8 +17,6 @@ export function detectar(src: string): Linguagem {
     return 'epl'
   return 'dpl'
 }
-export const ler = (src: string, lg: Linguagem, dpi: number) =>
-  lg === 'zpl' ? lerZPL(src) : lg === 'epl' ? lerEPL(src, dpi) : lerDPL(src, dpi)
 
 export interface Papel {
   larg: number
@@ -88,19 +85,24 @@ export function adivinharPapel(ets: Etiqueta[], dpi: number): Papel {
   return { larg: Math.min(larg, 220), alt: Math.min(Math.max(alt, 5), 400), colunas, vao, margem, vaoV: 3 }
 }
 
+/** A parte de cada coluna que recebe impressão. */
+export const areasDe = (p: Papel, dpi: number) => {
+  const d = (m: number) => (m / 25.4) * dpi
+  return Array.from({ length: p.colunas }, (_, i) => ({
+    x: d(p.margem + i * (p.larg + p.vao) + (rabichoNaEsquerda(p) ? p.larg - corpoDe(p) : 0)),
+    w: d(corpoDe(p)),
+  }))
+}
+
 export function conferir(
   et: Etiqueta,
   r: Impresso,
   p: Papel,
   dpi: number,
 ): { avisos: Aviso[]; cortados: Set<number> } {
-  const d = (m: number) => (m / 25.4) * dpi
   const cortados = new Set<number>(),
     avisos: Aviso[] = []
-  const areas = Array.from({ length: p.colunas }, (_, i) => ({
-    x: d(p.margem + i * (p.larg + p.vao) + (rabichoNaEsquerda(p) ? p.larg - corpoDe(p) : 0)),
-    w: d(corpoDe(p)),
-  }))
+  const areas = areasDe(p, dpi)
   et.itens.forEach((it, i) => {
     const t =
       r.tinta[i] ??
@@ -133,6 +135,7 @@ export function conferir(
     const nome = it.conteudo ? `"${it.conteudo.slice(0, 28)}"` : it.tipo
     avisos.push({
       nivel: 'erro',
+      itens: [[0, i]],
       linha: it.linha,
       texto: `${nome} ${temRabicho(p) ? 'sai da parte de impressão' : 'sai da etiqueta'}: ${fora.map(([l, v]) => `${((v / dpi) * 25.4).toFixed(1).replace('.', ',')} mm ${l === 'esquerda' || l === 'direita' ? 'na ' + l : l} (${Math.ceil(v)} pontos)`).join(' e ')}.`,
     })

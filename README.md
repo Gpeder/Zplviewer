@@ -10,14 +10,16 @@ Veja como a etiqueta **ZPL**, **DPL** ou **EPL** vai sair antes de gastar papel.
 - Avisa o que vai cortar e o código de barras inválido, com a linha do erro
 - Simula o calor da impressora, de falhado a estourado
 - Troca os `<campos>` do sistema por dados de teste
+- **Corrigir:** move ou diminui o que está cortando, direto no código
+- **Converter:** passa a etiqueta de ZPL, DPL ou EPL pra outra linguagem
 - Adiciona e remove colunas direto no código
 - Traz modelos prontos de joia, roupa, produto, caixa e envio
 - Salva a simulação em PNG
 
 | Linguagem | Impressoras |
-| --- | --- |
-| ZPL e EPL | Zebra |
-| DPL | Datamax |
+| --------- | ----------- |
+| ZPL e EPL | Zebra       |
+| DPL       | Datamax     |
 
 ## Modelos prontos
 
@@ -32,10 +34,10 @@ npm install
 npm run dev
 ```
 
-| Comando | O que faz |
-| --- | --- |
-| `npm run dev` | Abre em modo de desenvolvimento |
-| `npm run build` | Gera a versão de produção em `dist/` |
+| Comando               | O que faz                                        |
+| --------------------- | ------------------------------------------------ |
+| `npm run dev`         | Abre em modo de desenvolvimento                  |
+| `npm run build`       | Gera a versão de produção em `dist/`             |
 | `npm run build:unico` | Gera um único `.html`, que abre com dois cliques |
 
 ## Estrutura
@@ -48,6 +50,8 @@ src/
 │   ├── zpl.ts, dpl.ts, epl.ts
 │   ├── barras.ts
 │   ├── colunas.ts
+│   ├── converter.ts
+│   ├── corrigir.ts
 │   └── render.ts
 └── ui/            editor, rolo e janelas
 ```
@@ -56,6 +60,7 @@ src/
 
 - As letras são parecidas com as da impressora, não idênticas.
 - O efeito do calor é aproximado.
+- Etiqueta convertida fica parecida, não idêntica: as letras de cada linguagem são diferentes. Imprima uma de teste.
 - Imagem ou fonte gravada na memória da impressora não aparece.
 
 ## Feito com

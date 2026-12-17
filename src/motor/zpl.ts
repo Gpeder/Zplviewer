@@ -26,104 +26,12 @@ const BITMAP: Record<string, [number, number, number, number]> = {
   H: [21, 13, 6, 21],
 }
 const ROT: Record<string, Rot> = { N: 0, R: 90, I: 180, B: 270 }
-const IGNORAR = new Set([
-  'MM',
-  'MN',
-  'MT',
-  'MF',
-  'PR',
-  'JM',
-  'JU',
-  'JS',
-  'JZ',
-  'JA',
-  'JB',
-  'JC',
-  'JD',
-  'JE',
-  'JF',
-  'JG',
-  'JI',
-  'JL',
-  'JN',
-  'JO',
-  'JP',
-  'JQ',
-  'JR',
-  'JT',
-  'JW',
-  'JX',
-  'TA',
-  'PP',
-  'PN',
-  'PF',
-  'PS',
-  'MC',
-  'MP',
-  'MU',
-  'MW',
-  'ML',
-  'ID',
-  'IS',
-  'KL',
-  'KN',
-  'KP',
-  'SS',
-  'ST',
-  'SL',
-  'SO',
-  'SZ',
-  'SX',
-  'SC',
-  'SE',
-  'SQ',
-  'SR',
-  'SF',
-  'HH',
-  'HS',
-  'HI',
-  'HM',
-  'HZ',
-  'HV',
-  'WD',
-  'CN',
-  'CM',
-  'CV',
-  'CW',
-  'LF',
-  'RS',
-  'RF',
-  'NC',
-  'ND',
-  'NI',
-  'NR',
-  'NS',
-  'NT',
-  'XS',
-  'ZZ',
-  'EG',
-  'DB',
-  'DE',
-  'DS',
-  'DT',
-  'DU',
-  'DY',
-  'CO',
-  'CP',
-  'TO',
-  'FM',
-  'FP',
-  'PA',
-  'XB',
-  'WC',
-  'PH',
-  'PW',
-  'WT',
-  'WV',
-  'RV',
-  'RR',
-  'RB',
-])
+const IGNORAR = new Set(
+  `MM MN MT MF PR JM JU JS JZ JA JB JC JD JE JF JG JI JL JN JO JP JQ JR JT JW JX TA PP PN PF
+  PS MC MP MU MW ML ID IS KL KN KP SS ST SL SO SZ SX SC SE SQ SR SF HH HS HI HM HZ HV WD CN
+  CM CV CW LF RS RF NC ND NI NR NS NT XS ZZ EG DB DE DS DT DU DY CO CP TO FM FP PA XB WC PH
+  PW WT WV RV RR RB`.split(/\s+/),
+)
 
 function separar(src: string): Cmd[] {
   const re = /[\^~](A@|A[0-9A-Za-z]|[A-Za-z][A-Za-z0-9@])([^\^~]*)/g
@@ -361,6 +269,7 @@ export function lerZPL(src: string): Etiqueta[] {
         extra?: object,
         mostrar?: string,
         pv = true,
+        dv = false,
       ) =>
         linear({
           tipo,
@@ -372,6 +281,7 @@ export function lerZPL(src: string): Etiqueta[] {
           legendaAcima: sim(p[ia], false),
           extra,
           mostrar,
+          dv,
         })
       let s: Simbolo,
         rotulo = 'Código de barras'
@@ -461,7 +371,7 @@ export function lerZPL(src: string): Etiqueta[] {
             let t = dado.replace(/\D/g, '')
             const cd = sim(p[4], false)
             if ((t.length + +cd) % 2) t = '0' + t
-            s = lin('interleaved2of5', t, 1, 2, 3, { includecheck: cd }, cd ? t + digitoEAN(t) : t)
+            s = lin('interleaved2of5', t, 1, 2, 3, { includecheck: cd }, cd ? t + digitoEAN(t) : t, true, cd)
             break
           }
           case 'BI':
@@ -908,7 +818,7 @@ function quebrar(t: string, fonte: Fonte, larg: number, rec: number) {
   return out
 }
 
-function hexa(s: string, marca: string, utf8: boolean) {
+export function hexa(s: string, marca: string, utf8: boolean) {
   const bytes: number[] = []
   for (let i = 0; i < s.length; i++) {
     const h = s.slice(i + 1, i + 3)

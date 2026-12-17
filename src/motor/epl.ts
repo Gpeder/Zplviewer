@@ -289,6 +289,7 @@ export function lerEPL(src: string, dpi: number): Etiqueta[] {
           legenda: p[7]?.toUpperCase() === 'B',
           mostrar,
           extra,
+          dv: /^2C$/i.test(p[3]),
         })
         if (fina <= 1 && dpi <= 203)
           avisar('info', `${rotulo} com barra de 1 ponto. É bem fino, teste no leitor.`)

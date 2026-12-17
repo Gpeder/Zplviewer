@@ -1,6 +1,6 @@
 // @ts-ignore
 import bwip from 'bwip-js/browser'
-import type { Desenho, LinhaTexto } from './tipos'
+import type { Codigo, Desenho, LinhaTexto } from './tipos'
 import { medir } from './fontes'
 
 const raw = (o: object): any => (bwip as any).raw(o)[0]
@@ -32,6 +32,7 @@ export interface OpcoesBarra {
   legendaAcima?: boolean
   mostrar?: string
   extra?: object
+  dv?: boolean
 }
 export interface Simbolo {
   w: number
@@ -56,7 +57,16 @@ export function linear(o: OpcoesBarra): Simbolo {
     x += larg
     mod += n
   })
-  const d: Desenho = { t: 'barras', barras, altura: o.altura }
+  const codigo: Codigo = {
+    tipo: o.tipo,
+    texto: o.texto,
+    fina: o.fina,
+    larga: o.larga,
+    legenda: o.legenda,
+    acima: !!o.legendaAcima,
+    dv: !!o.dv,
+  }
+  const d: Desenho = { t: 'barras', codigo, barras, altura: o.altura }
   let h = o.altura
   if (o.legenda) {
     const varejo = ['ean13', 'ean8', 'upca', 'upce'].includes(o.tipo)
@@ -107,7 +117,24 @@ export function matriz(tipo: string, texto: string, mx: number, my: number, extr
     w: r.pixx * mx,
     h: r.pixy * my,
     topoBarras: 0,
-    desenho: { t: 'matriz', px: r.pixs, cols: r.pixx, rows: r.pixy, mx, my },
+    desenho: {
+      t: 'matriz',
+      codigo: {
+        tipo,
+        texto,
+        fina: mx,
+        larga: my,
+        legenda: false,
+        acima: false,
+        dv: false,
+        ecc: (extra as any).eclevel,
+      },
+      px: r.pixs,
+      cols: r.pixx,
+      rows: r.pixy,
+      mx,
+      my,
+    },
   }
 }
 
