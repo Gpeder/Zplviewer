@@ -2,25 +2,52 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Formas } from './Formas'
 import { revelar, type Caixa, type Etiqueta, type Impresso, type Papel } from '../motor'
 
-export interface Folha { et: Etiqueta; imp: Impresso; cortados: Set<number> }
+export interface Folha {
+  et: Etiqueta
+  imp: Impresso
+  cortados: Set<number>
+}
 
-const REGUA = 26, BORDA = 2 // BORDA = mm de forro sobrando em cada lado
+const REGUA = 26,
+  BORDA = 2
 
-/** O rolo: forro, etiquetas, tinta e réguas. pxmm = quantos pixels valem 1 mm. */
-export function Rolo({ folhas, papel, dpi, pxmm, calor, linha, aoEscolher }: {
-  folhas: Folha[]; papel: Papel; dpi: number; pxmm: number; calor: number; linha: number | null
+export function Rolo({
+  folhas,
+  papel,
+  dpi,
+  pxmm,
+  calor,
+  linha,
+  aoEscolher,
+}: {
+  folhas: Folha[]
+  papel: Papel
+  dpi: number
+  pxmm: number
+  calor: number
+  linha: number | null
   aoEscolher: (linha: number | null) => void
 }) {
   const largTotal = papel.margem * 2 + papel.colunas * papel.larg + (papel.colunas - 1) * papel.vao
   const passo = papel.alt + papel.vaoV
-  const W = (largTotal + BORDA * 2) * pxmm, H = (folhas.length * passo + papel.vaoV) * pxmm
+  const W = (largTotal + BORDA * 2) * pxmm,
+    H = (folhas.length * passo + papel.vaoV) * pxmm
   return (
     <div className="relative mx-auto" style={{ width: W + REGUA + 12, height: H + REGUA + 12 }}>
       <Regua mm={largTotal} pxmm={pxmm} x={REGUA + BORDA * pxmm} y={0} />
       <Regua mm={papel.alt} pxmm={pxmm} x={0} y={REGUA + papel.vaoV * pxmm} vertical />
       <div className="forro absolute" style={{ left: REGUA, top: REGUA, width: W, height: H }}>
         {folhas.map((f, i) => (
-          <div key={i} className="absolute" style={{ left: BORDA * pxmm, top: (papel.vaoV + i * passo) * pxmm, width: largTotal * pxmm, height: papel.alt * pxmm }}>
+          <div
+            key={i}
+            className="absolute"
+            style={{
+              left: BORDA * pxmm,
+              top: (papel.vaoV + i * passo) * pxmm,
+              width: largTotal * pxmm,
+              height: papel.alt * pxmm,
+            }}
+          >
             <Formas papel={papel} pxmm={pxmm} />
             <Tinta folha={f} escala={(pxmm * 25.4) / dpi} calor={calor} />
             <Marcas folha={f} linha={linha} aoEscolher={aoEscolher} />
@@ -34,25 +61,60 @@ export function Rolo({ folhas, papel, dpi, pxmm, calor, linha, aoEscolher }: {
 export function Tinta({ folha, escala, calor }: { folha: Folha; escala: number; calor: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const nitidez = Math.ceil(escala * Math.min(2, window.devicePixelRatio || 1))
-  useEffect(() => { if (ref.current) revelar(ref.current, folha.imp, nitidez, calor) }, [folha, nitidez, calor])
-  return <canvas ref={ref} role="img" aria-label="Etiqueta simulada" className="absolute inset-0 h-full w-full" />
+  useEffect(() => {
+    if (ref.current) revelar(ref.current, folha.imp, nitidez, calor)
+  }, [folha, nitidez, calor])
+  return (
+    <canvas ref={ref} role="img" aria-label="Etiqueta simulada" className="absolute inset-0 h-full w-full" />
+  )
 }
 
 const area = (c: Caixa) => c.w * c.h
 
-function Marcas({ folha, linha, aoEscolher }: { folha: Folha; linha: number | null; aoEscolher: (l: number | null) => void }) {
+function Marcas({
+  folha,
+  linha,
+  aoEscolher,
+}: {
+  folha: Folha
+  linha: number | null
+  aoEscolher: (l: number | null) => void
+}) {
   const { et, imp, cortados } = folha
-  // os menores ficam por cima, pra dar pra clicar em texto dentro de caixa
-  const ordem = useMemo(() => et.itens.map((_, i) => i).sort((a, b) => area(imp.caixas[b]) - area(imp.caixas[a])), [et, imp])
+  const ordem = useMemo(
+    () => et.itens.map((_, i) => i).sort((a, b) => area(imp.caixas[b]) - area(imp.caixas[a])),
+    [et, imp],
+  )
   return (
-    <svg viewBox={`0 0 ${imp.w} ${imp.h}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" onClick={() => aoEscolher(null)}>
+    <svg
+      viewBox={`0 0 ${imp.w} ${imp.h}`}
+      preserveAspectRatio="none"
+      className="absolute inset-0 h-full w-full overflow-visible"
+      onClick={() => aoEscolher(null)}
+    >
       {ordem.map(i => {
-        const c = imp.tinta[i] ?? imp.caixas[i], it = et.itens[i], sel = linha === it.linha, corta = cortados.has(i)
+        const c = imp.tinta[i] ?? imp.caixas[i],
+          it = et.itens[i],
+          sel = linha === it.linha,
+          corta = cortados.has(i)
         return (
-          <rect key={i} x={c.x - 2} y={c.y - 2} width={c.w + 4} height={c.h + 4} vectorEffect="non-scaling-stroke"
+          <rect
+            key={i}
+            x={c.x - 2}
+            y={c.y - 2}
+            width={c.w + 4}
+            height={c.h + 4}
+            vectorEffect="non-scaling-stroke"
             className="cursor-pointer hover:fill-[#17568c33]"
-            fill={sel ? '#17568c2e' : 'transparent'} stroke={corta ? '#e0301e' : sel ? '#17568c' : 'none'} strokeWidth={2} strokeDasharray={corta && !sel ? '5 3' : undefined}
-            onClick={e => { e.stopPropagation(); aoEscolher(it.linha) }}>
+            fill={sel ? '#17568c2e' : 'transparent'}
+            stroke={corta ? '#e0301e' : sel ? '#17568c' : 'none'}
+            strokeWidth={2}
+            strokeDasharray={corta && !sel ? '5 3' : undefined}
+            onClick={e => {
+              e.stopPropagation()
+              aoEscolher(it.linha)
+            }}
+          >
             <title>{`${it.tipo}${it.conteudo ? ': ' + it.conteudo : ''} (linha ${it.linha + 1})`}</title>
           </rect>
         )
@@ -61,17 +123,53 @@ function Marcas({ folha, linha, aoEscolher }: { folha: Folha; linha: number | nu
   )
 }
 
-function Regua({ mm, pxmm, x, y, vertical }: { mm: number; pxmm: number; x: number; y: number; vertical?: boolean }) {
-  const n = Math.floor(mm), rot = pxmm > 5 ? 5 : pxmm > 2.4 ? 10 : 20, t = mm * pxmm
+function Regua({
+  mm,
+  pxmm,
+  x,
+  y,
+  vertical,
+}: {
+  mm: number
+  pxmm: number
+  x: number
+  y: number
+  vertical?: boolean
+}) {
+  const n = Math.floor(mm),
+    rot = pxmm > 5 ? 5 : pxmm > 2.4 ? 10 : 20,
+    t = mm * pxmm
   return (
-    <svg className="absolute" style={{ left: x, top: y, overflow: 'visible' }} width={vertical ? REGUA : t} height={vertical ? t : REGUA} aria-hidden>
+    <svg
+      className="absolute"
+      style={{ left: x, top: y, overflow: 'visible' }}
+      width={vertical ? REGUA : t}
+      height={vertical ? t : REGUA}
+      aria-hidden
+    >
       {Array.from({ length: n + 1 }, (_, i) => {
         if (pxmm < 4 && i % 5) return null
-        const p = i * pxmm, g = i % 10 === 0 ? 9 : i % 5 === 0 ? 6 : 3
+        const p = i * pxmm,
+          g = i % 10 === 0 ? 9 : i % 5 === 0 ? 6 : 3
         return (
           <g key={i} stroke="#fff" strokeOpacity={0.85}>
-            {vertical ? <line x1={REGUA - g - 2} x2={REGUA - 2} y1={p} y2={p} /> : <line y1={REGUA - g - 2} y2={REGUA - 2} x1={p} x2={p} />}
-            {i % rot === 0 && <text stroke="none" fill="#fff" fontSize={13} textAnchor={vertical ? 'end' : 'middle'} x={vertical ? REGUA - 13 : p} y={vertical ? p + 4 : 13}>{i}</text>}
+            {vertical ? (
+              <line x1={REGUA - g - 2} x2={REGUA - 2} y1={p} y2={p} />
+            ) : (
+              <line y1={REGUA - g - 2} y2={REGUA - 2} x1={p} x2={p} />
+            )}
+            {i % rot === 0 && (
+              <text
+                stroke="none"
+                fill="#fff"
+                fontSize={13}
+                textAnchor={vertical ? 'end' : 'middle'}
+                x={vertical ? REGUA - 13 : p}
+                y={vertical ? p + 4 : 13}
+              >
+                {i}
+              </text>
+            )}
           </g>
         )
       })}

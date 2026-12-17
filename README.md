@@ -1,6 +1,29 @@
-# Visualizador de etiquetas (ZPL, DPL e EPL)
+# Visualizador de etiquetas
 
-Simula como a etiqueta vai sair na impressora. Funciona sem internet e não envia nada pra fora.
+Veja como a etiqueta **ZPL**, **DPL** ou **EPL** vai sair antes de gastar papel. Solte o `.txt` na tela e pronto: roda tudo no navegador e não envia nada pra fora.
+
+![Tela do visualizador](docs/tela.png)
+
+## O que faz
+
+- Desenha a etiqueta em tamanho proporcional, com régua em milímetros
+- Avisa o que vai cortar e o código de barras inválido, com a linha do erro
+- Simula o calor da impressora, de falhado a estourado
+- Troca os `<campos>` do sistema por dados de teste
+- Adiciona e remove colunas direto no código
+- Traz modelos prontos de joia, roupa, produto, caixa e envio
+- Salva a simulação em PNG
+
+| Linguagem | Impressoras |
+| --- | --- |
+| ZPL e EPL | Zebra |
+| DPL | Datamax |
+
+## Modelos prontos
+
+![Modelos prontos](docs/modelos.png)
+
+Os modelos ficam em `src/modelos.ts`, com as medidas em mm. Pra criar outro, copie um da lista e mude os números. Use só dados fictícios.
 
 ## Rodar
 
@@ -9,47 +32,32 @@ npm install
 npm run dev
 ```
 
-Para usar sem instalar nada, gere um arquivo só e abra com dois cliques:
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | Abre em modo de desenvolvimento |
+| `npm run build` | Gera a versão de produção em `dist/` |
+| `npm run build:unico` | Gera um único `.html`, que abre com dois cliques |
 
-```bash
-npm run build:unico   # cria dist-unico/index.html
+## Estrutura
+
 ```
-
-## Usar
-
-1. Solte o `.txt` na tela ou cole o código.
-2. Confira largura, altura e colunas do papel. Vêm estimadas pelo código.
-3. Mude os `<campos>` pra testar nome comprido, preço alto etc.
-4. Clique em algo na etiqueta pra achar a linha no código.
-
-Colunas em arquivos separados (zpl1 a zpl4): solte os quatro juntos, ele junta.
-
-## Colunas
-
-**+ Adicionar** copia a 1ª coluna pro lado, já no código. Pra pôr várias de uma vez, digite o número e dê Enter. **−** tira a última coluna do código. **Desfazer** volta.
-
-## Modelos prontos
-
-O botão **Modelos** abre etiquetas prontas em ZPL, DPL ou EPL. **Só o papel** mantém o seu código e troca só as medidas.
-
-Pra criar outro modelo, copie um da lista em `src/modelos.ts` e mude os números (em mm). A letra se ajusta ao espaço sozinha.
-
-Use só dado de mentira nos modelos. Nada de produto ou cliente de verdade.
-
-## Onde fica cada coisa
-
-- `src/modelos.ts`: modelos prontos
-- `src/motor/zpl.ts`: lê ZPL
-- `src/motor/dpl.ts`: lê DPL
-- `src/motor/epl.ts`: lê EPL
-- `src/motor/barras.ts`: códigos de barras
-- `src/motor/render.ts`: desenha os pontos e o efeito do calor
-- `src/motor/index.ts`: estima o papel e acha o que corta
-- `src/motor/campos.ts`: `<campos>` e valores de exemplo
+src/
+├── App.tsx        tela principal
+├── modelos.ts     modelos prontos
+├── motor/         lê o código e desenha os pontos
+│   ├── zpl.ts, dpl.ts, epl.ts
+│   ├── barras.ts
+│   ├── colunas.ts
+│   └── render.ts
+└── ui/            editor, rolo e janelas
+```
 
 ## Limites
 
 - As letras são parecidas com as da impressora, não idênticas.
 - O efeito do calor é aproximado.
-- No DPL, a posição do número impresso embaixo do código (letra maiúscula, ex.: `1F`) é estimada.
 - Imagem ou fonte gravada na memória da impressora não aparece.
+
+## Feito com
+
+React, TypeScript, Vite, Tailwind CSS e [bwip-js](https://github.com/metafloor/bwip-js).

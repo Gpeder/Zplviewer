@@ -22,25 +22,105 @@
   --marca: light-dark(#17568c, #7dbdf0);
   --corte: light-dark(#c8291a, #ff8474);
 }
-:root[data-theme='light'] { color-scheme: light }
-:root[data-theme='dark'] { color-scheme: dark }
-html, body, #root { height: 100% }
-body { margin: 0; background: var(--fundo); color: var(--tinta); font-family: var(--font-sans); font-size: 16px; overflow-x: clip }
-button, select, label { cursor: pointer }
-:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px }
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  overflow-x: clip;
+}
+button,
+select,
+label {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--marca);
+  outline-offset: 2px;
+}
 
-/* base de corte com quadriculado */
-.mesa { background: #17568c linear-gradient(#ffffff14 1px, transparent 1px) 0 0 / 24px 24px; background-image: linear-gradient(#ffffff14 1px, transparent 1px), linear-gradient(90deg, #ffffff14 1px, transparent 1px); color: #fff }
-.forro { background: #f3dd8b; box-shadow: 0 10px 28px #0006 }
+.mesa {
+  background: #17568c linear-gradient(#ffffff14 1px, transparent 1px) 0 0 / 24px 24px;
+  background-image:
+    linear-gradient(#ffffff14 1px, transparent 1px), linear-gradient(90deg, #ffffff14 1px, transparent 1px);
+  color: #fff;
+}
+.forro {
+  background: #f3dd8b;
+  box-shadow: 0 10px 28px #0006;
+}
 
-.entrada { background: var(--campo); border: 1px solid var(--linha); border-radius: 4px; padding: 0 10px; height: 40px; width: 100%; color: var(--tinta); font-size: 16px }
-.botao { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 4px; background: var(--fundo); color: var(--tinta); font-size: 15px; font-weight: 500; white-space: nowrap }
-.botao:disabled { opacity: .5; cursor: default }
-.botao:hover { background: var(--campo) }
-.botao.forte { background: var(--marca); border-color: var(--marca); color: var(--fundo) }
-.mesa .barra .botao { background: #0d3b63; border-color: #ffffff40; color: #fff }
-.mesa .barra .botao:disabled { opacity: .5; cursor: default }
-.botao:hover { background: #0a2f50 }
-.mesa .barra .botao[aria-pressed='true'] { background: #fff; color: #0d3b63 }
-.mesa .barra :focus-visible { outline-color: #fff }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+.entrada {
+  background: var(--campo);
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  padding: 0 10px;
+  height: 40px;
+  width: 100%;
+  color: var(--tinta);
+  font-size: 16px;
+}
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  background: var(--fundo);
+  color: var(--tinta);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.botao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.botao:hover {
+  background: var(--campo);
+}
+.botao.forte {
+  background: var(--marca);
+  border-color: var(--marca);
+  color: var(--fundo);
+}
+.mesa .barra .botao {
+  background: #0d3b63;
+  border-color: #ffffff40;
+  color: #fff;
+}
+.mesa .barra .botao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.botao:hover {
+  background: #0a2f50;
+}
+.mesa .barra .botao[aria-pressed='true'] {
+  background: #fff;
+  color: #0d3b63;
+}
+.mesa .barra :focus-visible {
+  outline-color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
