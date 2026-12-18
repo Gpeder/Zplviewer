@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type PointerEvent } from 'react'
 import { Formas } from './Formas'
 import { revelar, type Caixa, type Etiqueta, type Impresso, type Papel } from '../motor'
 
@@ -7,6 +7,8 @@ export interface Folha {
   imp: Impresso
   cortados: Set<number>
 }
+
+export type Arrastar = (e: number, i: number, dx: number, dy: number, fim: boolean) => void
 
 const REGUA = 26,
   BORDA = 2
@@ -19,6 +21,7 @@ export function Rolo({
   calor,
   linha,
   aoEscolher,
+  arrastar,
 }: {
   folhas: Folha[]
   papel: Papel
@@ -27,6 +30,7 @@ export function Rolo({
   calor: number
   linha: number | null
   aoEscolher: (linha: number | null) => void
+  arrastar?: Arrastar
 }) {
   const largTotal = papel.margem * 2 + papel.colunas * papel.larg + (papel.colunas - 1) * papel.vao
   const passo = papel.alt + papel.vaoV
@@ -50,7 +54,12 @@ export function Rolo({
           >
             <Formas papel={papel} pxmm={pxmm} />
             <Tinta folha={f} escala={(pxmm * 25.4) / dpi} calor={calor} />
-            <Marcas folha={f} linha={linha} aoEscolher={aoEscolher} />
+            <Marcas
+              folha={f}
+              linha={linha}
+              aoEscolher={aoEscolher}
+              arrastar={arrastar && ((...a) => arrastar(i, ...a))}
+            />
           </div>
         ))}
       </div>
@@ -75,18 +84,31 @@ function Marcas({
   folha,
   linha,
   aoEscolher,
+  arrastar,
 }: {
   folha: Folha
   linha: number | null
   aoEscolher: (l: number | null) => void
+  arrastar?: (i: number, dx: number, dy: number, fim: boolean) => void
 }) {
   const { et, imp, cortados } = folha
+  const svg = useRef<SVGSVGElement>(null)
+  const pega = useRef<{ i: number; x: number; y: number; dx: number; dy: number; quadro: number } | null>(
+    null,
+  )
+  const delta = (ev: PointerEvent) => {
+    const p = pega.current!,
+      k = imp.w / svg.current!.getBoundingClientRect().width
+    p.dx = (ev.clientX - p.x) * k
+    p.dy = (ev.clientY - p.y) * k
+  }
   const ordem = useMemo(
     () => et.itens.map((_, i) => i).sort((a, b) => area(imp.caixas[b]) - area(imp.caixas[a])),
     [et, imp],
   )
   return (
     <svg
+      ref={svg}
       viewBox={`0 0 ${imp.w} ${imp.h}`}
       preserveAspectRatio="none"
       className="absolute inset-0 h-full w-full overflow-visible"
@@ -105,7 +127,7 @@ function Marcas({
             width={c.w + 4}
             height={c.h + 4}
             vectorEffect="non-scaling-stroke"
-            className="cursor-pointer hover:fill-[#17568c33]"
+            className={(arrastar ? 'cursor-move touch-none' : 'cursor-pointer') + ' hover:fill-[#17568c33]'}
             fill={sel ? '#17568c2e' : 'transparent'}
             stroke={corta ? '#e0301e' : sel ? '#17568c' : 'none'}
             strokeWidth={2}
@@ -113,6 +135,27 @@ function Marcas({
             onClick={e => {
               e.stopPropagation()
               aoEscolher(it.linha)
+            }}
+            onPointerDown={ev => {
+              if (!arrastar || ev.button !== 0) return
+              ev.currentTarget.setPointerCapture(ev.pointerId)
+              pega.current = { i, x: ev.clientX, y: ev.clientY, dx: 0, dy: 0, quadro: 0 }
+              aoEscolher(it.linha)
+            }}
+            onPointerMove={ev => {
+              const p = pega.current
+              if (!p || p.i !== i) return
+              delta(ev)
+              cancelAnimationFrame(p.quadro)
+              p.quadro = requestAnimationFrame(() => arrastar!(i, p.dx, p.dy, false))
+            }}
+            onPointerUp={ev => {
+              const p = pega.current
+              if (!p || p.i !== i) return
+              delta(ev)
+              cancelAnimationFrame(p.quadro)
+              pega.current = null
+              arrastar!(i, p.dx, p.dy, true)
             }}
           >
             <title>{`${it.tipo}${it.conteudo ? ': ' + it.conteudo : ''} (linha ${it.linha + 1})`}</title>

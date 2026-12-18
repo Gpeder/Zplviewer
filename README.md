@@ -11,6 +11,7 @@ Veja como a etiqueta **ZPL**, **DPL** ou **EPL** vai sair antes de gastar papel.
 - Simula o calor da impressora, de falhado a estourado
 - Troca os `<campos>` do sistema por dados de teste
 - **Corrigir:** move ou diminui o que está cortando, direto no código
+- **Arrastar (beta):** puxe um texto ou código de barras na etiqueta e a posição muda no código
 - **Converter:** passa a etiqueta de ZPL, DPL ou EPL pra outra linguagem
 - Adiciona e remove colunas direto no código
 - Traz modelos prontos de joia, roupa, produto, caixa e envio

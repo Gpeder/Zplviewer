@@ -61,6 +61,9 @@ export function App() {
   const [galeria, setGaleria] = useState(false)
   const [convertendo, setConvertendo] = useState(false)
   const [motivo, setMotivo] = useState('')
+  const [arrastando, setArrastando] = useState(false)
+  const [aviso, setAviso] = useState(false)
+  const arrasto = useRef<{ src: string; antes: Arquivo } | null>(null)
   const [antes, setAntes] = useState<Arquivo | null>(null)
   const [salvos, setSalvos] = useState<{ nome: string; papel: Papel }[]>(() => lembrar('papeis', []))
 
@@ -217,6 +220,26 @@ export function App() {
       mudar({ texto: r.texto })
     }
     setMotivo(r.motivo)
+  }
+  const arrastar = (e: number, i: number, dx: number, dy: number, fim: boolean) => {
+    // Sempre parte do código de quando começou a arrastar, pra não somar erro de arredondamento.
+    arrasto.current ??= { src: arq.texto, antes: arq }
+    const r = corrigir({
+      src: arrasto.current.src,
+      lg,
+      dpi,
+      papel,
+      girar,
+      valor,
+      alvos: [[e, i]],
+      arrasto: { dx, dy },
+    })
+    if (r.texto !== arq.texto) mudar({ texto: r.texto })
+    setMotivo(r.motivo)
+    if (fim) {
+      if (r.texto !== arrasto.current.src) setAntes(arrasto.current.antes)
+      arrasto.current = null
+    }
   }
   const converterPara = (l: Linguagem) => {
     setConvertendo(false)
@@ -430,11 +453,38 @@ export function App() {
           >
             Girar 180°
           </button>
+          <button
+            className="botao"
+            aria-pressed={arrastando}
+            disabled={!folhas.length}
+            onClick={() => {
+              setArrastando(!arrastando)
+              setAviso(!arrastando)
+            }}
+            title="Teste beta: arraste textos e códigos na etiqueta pra mudar a posição no código"
+          >
+            Arrastar <span className="beta">beta</span>
+          </button>
           <button className="botao sm:ml-auto" onClick={exportar} disabled={!folhas.length}>
             Salvar imagem
           </button>
         </div>
 
+        {arrastando && aviso && (
+          <div
+            role="status"
+            className="mx-4 mt-3 flex items-start gap-3 rounded border border-marca bg-fundo px-3 py-2 text-tinta"
+          >
+            <span className="beta mt-0.5">beta</span>
+            <p className="flex-1 text-[15px] leading-snug">
+              Em teste. Clique e arraste um texto ou código de barras: a posição muda no código. Errou? Use{' '}
+              <b className="font-semibold">Desfazer</b>. Confira numa impressão antes de usar.
+            </p>
+            <button className="font-medium text-marca" onClick={() => setAviso(false)}>
+              Entendi
+            </button>
+          </div>
+        )}
         <div ref={palco} className="relative m-4 min-h-[240px] flex-1 overflow-auto">
           {folhas.length ? (
             <Rolo
@@ -445,6 +495,7 @@ export function App() {
               calor={calor}
               linha={linha}
               aoEscolher={setLinha}
+              arrastar={arrastando ? arrastar : undefined}
             />
           ) : (
             <div className="barra mx-auto mt-16 max-w-sm text-center text-[18px]">

@@ -18,6 +18,8 @@ interface Pedido {
   valor: (campo: string) => string
   /** [etiqueta, item] */
   alvos: [number, number][]
+  // Arrasto com o mouse: só move, em pontos.
+  arrasto?: { dx: number; dy: number }
 }
 export interface Correcao {
   texto: string
@@ -29,7 +31,7 @@ const LETRA_MINIMA_MM = 1.2
 const ESCALAS = [0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5]
 
 /** Tenta mover e diminuir até caber. Só aceita se nada piorar no resto da etiqueta. */
-export function corrigir({ src, lg, dpi, papel, girar, valor, alvos }: Pedido): Correcao {
+export function corrigir({ src, lg, dpi, papel, girar, valor, alvos, arrasto }: Pedido): Correcao {
   const valores = Object.fromEntries(acharCampos(src).map(c => [c, valor(c)]))
   const mm = (v: number) => (v / 25.4) * dpi
   const W = mm(papel.margem * 2 + papel.colunas * papel.larg + (papel.colunas - 1) * papel.vao),
@@ -72,6 +74,17 @@ export function corrigir({ src, lg, dpi, papel, girar, valor, alvos }: Pedido): 
   }
 
   let motivo = ''
+  if (arrasto) {
+    const [e, i] = alvos[0],
+      et = ler(trocarCampos(src, valores), lg, dpi)[e],
+      it = et?.itens[i],
+      onde = it && achar(it, e, i)
+    if (!onde) return { texto: src, motivo: 'Não achei a posição desse item no código.' }
+    const s = girar !== et.invertida ? -1 : 1
+    const novo = mover(src.slice(onde[0], onde[1]), Math.round(arrasto.dx) * s, Math.round(arrasto.dy) * s)
+    if (novo === null) return { texto: src, motivo: 'A posição vem do sistema (<campo>). Ajuste lá.' }
+    return { texto: src.slice(0, onde[0]) + novo + src.slice(onde[1]), motivo: '' }
+  }
   for (const [e, i] of alvos) {
     const antes = avaliar(src, e)
     if (!antes?.cortados.has(i)) continue
