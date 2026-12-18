@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Formas } from './Formas'
 import { revelar, type Caixa, type Etiqueta, type Impresso, type Papel } from '../motor'
 
@@ -79,6 +79,29 @@ export function Tinta({ folha, escala, calor }: { folha: Folha; escala: number; 
 }
 
 const area = (c: Caixa) => c.w * c.h
+// Distância, em pixels da tela, em que o item gruda no alinhamento.
+const IMA = 6
+interface Guia {
+  x1: number
+  x2: number
+  y1: number
+  y2: number
+}
+interface Pega {
+  i: number
+  x: number
+  y: number
+  dx: number
+  dy: number
+  quadro: number
+  c: Caixa
+}
+// Início, meio e fim da caixa num eixo.
+const pontos = (b: Caixa, eixo: 'x' | 'y') => {
+  const a = eixo === 'x' ? b.x : b.y,
+    t = eixo === 'x' ? b.w : b.h
+  return [a, a + t / 2, a + t]
+}
 
 function Marcas({
   folha,
@@ -93,14 +116,59 @@ function Marcas({
 }) {
   const { et, imp, cortados } = folha
   const svg = useRef<SVGSVGElement>(null)
-  const pega = useRef<{ i: number; x: number; y: number; dx: number; dy: number; quadro: number } | null>(
-    null,
-  )
+  const pega = useRef<Pega | null>(null)
+  const [guias, setGuias] = useState<Guia[]>([])
   const delta = (ev: PointerEvent) => {
     const p = pega.current!,
       k = imp.w / svg.current!.getBoundingClientRect().width
     p.dx = (ev.clientX - p.x) * k
     p.dy = (ev.clientY - p.y) * k
+    // Alt solta o ímã.
+    setGuias(ev.altKey ? [] : alinhar(p, k * IMA))
+  }
+  // Procura outro item com a borda ou o meio na mesma reta e gruda nele.
+  const alinhar = (p: Pega, lim: number) => {
+    const c = { x: p.c.x + p.dx, y: p.c.y + p.dy, w: p.c.w, h: p.c.h }
+    const melhor = {
+      x: { d: lim, v: 0, alvo: 0, outro: null as Caixa | null },
+      y: { d: lim, v: 0, alvo: 0, outro: null as Caixa | null },
+    }
+    et.itens.forEach((_, j) => {
+      if (j === p.i) return
+      const o = imp.tinta[j] ?? imp.caixas[j]
+      if (o.w > imp.w * 0.9 && o.h > imp.h * 0.6) return
+      for (const eixo of ['x', 'y'] as const) {
+        const meus = pontos(c, eixo),
+          deles = pontos(o, eixo)
+        meus.forEach((m, n) => {
+          const d = Math.abs(deles[n] - m)
+          if (d < melhor[eixo].d) melhor[eixo] = { d, v: deles[n] - m, alvo: deles[n], outro: o }
+        })
+      }
+    })
+    const out: Guia[] = []
+    const { x: mx, y: my } = melhor
+    if (my.outro) {
+      p.dy += my.v
+      c.y += my.v
+      out.push({
+        x1: Math.min(c.x, my.outro.x) - 8,
+        x2: Math.max(c.x + c.w, my.outro.x + my.outro.w) + 8,
+        y1: my.alvo,
+        y2: my.alvo,
+      })
+    }
+    if (mx.outro) {
+      p.dx += mx.v
+      c.x += mx.v
+      out.push({
+        x1: mx.alvo,
+        x2: mx.alvo,
+        y1: Math.min(c.y, mx.outro.y) - 8,
+        y2: Math.max(c.y + c.h, mx.outro.y + mx.outro.h) + 8,
+      })
+    }
+    return out
   }
   const ordem = useMemo(
     () => et.itens.map((_, i) => i).sort((a, b) => area(imp.caixas[b]) - area(imp.caixas[a])),
@@ -139,7 +207,7 @@ function Marcas({
             onPointerDown={ev => {
               if (!arrastar || ev.button !== 0) return
               ev.currentTarget.setPointerCapture(ev.pointerId)
-              pega.current = { i, x: ev.clientX, y: ev.clientY, dx: 0, dy: 0, quadro: 0 }
+              pega.current = { i, x: ev.clientX, y: ev.clientY, dx: 0, dy: 0, quadro: 0, c: { ...c } }
               aoEscolher(it.linha)
             }}
             onPointerMove={ev => {
@@ -155,6 +223,7 @@ function Marcas({
               delta(ev)
               cancelAnimationFrame(p.quadro)
               pega.current = null
+              setGuias([])
               arrastar!(i, p.dx, p.dy, true)
             }}
           >
@@ -162,6 +231,17 @@ function Marcas({
           </rect>
         )
       })}
+      {guias.map((g, n) => (
+        <line
+          key={n}
+          {...g}
+          stroke="#e0218a"
+          strokeWidth={1.5}
+          strokeDasharray="4 3"
+          vectorEffect="non-scaling-stroke"
+          pointerEvents="none"
+        />
+      ))}
     </svg>
   )
 }

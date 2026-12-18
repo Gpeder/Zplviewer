@@ -489,7 +489,8 @@ export function App() {
           >
             <span className="beta mt-0.5">beta</span>
             <p className="flex-1 text-[15px] leading-snug">
-              Em teste. Clique e arraste um texto ou código de barras: a posição muda no código. Errou? Use o{' '}
+              Em teste. Clique e arraste um texto ou código de barras: a posição muda no código. A linha rosa
+              mostra que alinhou com outro item (segure Alt pra soltar). Errou? Use o{' '}
               <b className="font-semibold">Desfazer</b> (seta de voltar). Confira numa impressão antes de
               usar.
             </p>
