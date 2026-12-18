@@ -23,6 +23,8 @@ import { gerar, type Modelo } from './modelos'
 import { Modelos } from './ui/Modelos'
 import { Editor } from './ui/Editor'
 import { Converter } from './ui/Converter'
+import { Escolha } from './ui/Escolha'
+import { Baixar, Girar, Voltar } from './ui/Icones'
 import { Colunas, Grupo, Num, Papeis } from './ui/Campos'
 import { Rolo, type Folha } from './ui/Rolo'
 import { guardar, lembrar, lerArquivo, salvarImagem } from './util'
@@ -403,13 +405,12 @@ export function App() {
             />
             <Abrir aoReceber={receber} />
           </div>
-          <Grupo rotulo="Linguagem">
-            {LINGUAGENS.map(l => (
-              <button key={l} className="botao" aria-pressed={lg === l} onClick={() => mudar({ lg: l })}>
-                {l.toUpperCase()}
-              </button>
-            ))}
-          </Grupo>
+          <Escolha
+            rotulo="Linguagem"
+            valor={lg}
+            opcoes={LINGUAGENS.map(l => ({ v: l, nome: l.toUpperCase() }))}
+            aoMudar={l => mudar({ lg: l })}
+          />
           <Grupo rotulo="Zoom">
             <button className="botao" aria-label="Diminuir" onClick={() => setZoom(Math.max(1, pxmm / 1.25))}>
               −
@@ -434,25 +435,6 @@ export function App() {
             </button>
           </Grupo>
           <Colunas n={papel.colunas} aoMudar={porColunas} />
-          {antes && (
-            <button
-              className="botao"
-              onClick={() => {
-                mudar(antes)
-                setAntes(null)
-              }}
-            >
-              Desfazer
-            </button>
-          )}
-          <button
-            className="botao"
-            aria-pressed={girar}
-            onClick={() => setGirar(!girar)}
-            title="Use se a sua impressora solta a etiqueta de ponta-cabeça"
-          >
-            Girar 180°
-          </button>
           <button
             className="botao"
             aria-pressed={arrastando}
@@ -465,9 +447,39 @@ export function App() {
           >
             Arrastar <span className="beta">beta</span>
           </button>
-          <button className="botao sm:ml-auto" onClick={exportar} disabled={!folhas.length}>
-            Salvar imagem
-          </button>
+          <Grupo rotulo="Ações">
+            <button
+              className="botao px-2.5!"
+              disabled={!antes}
+              aria-label="Desfazer"
+              title="Desfazer"
+              onClick={() => {
+                if (!antes) return
+                mudar(antes)
+                setAntes(null)
+              }}
+            >
+              <Voltar />
+            </button>
+            <button
+              className="botao px-2.5!"
+              aria-pressed={girar}
+              aria-label="Girar 180°"
+              title="Girar 180°: use se a sua impressora solta a etiqueta de ponta-cabeça"
+              onClick={() => setGirar(!girar)}
+            >
+              <Girar />
+            </button>
+            <button
+              className="botao px-2.5!"
+              onClick={exportar}
+              disabled={!folhas.length}
+              aria-label="Salvar imagem"
+              title="Salvar imagem (PNG)"
+            >
+              <Baixar />
+            </button>
+          </Grupo>
         </div>
 
         {arrastando && aviso && (
@@ -477,8 +489,9 @@ export function App() {
           >
             <span className="beta mt-0.5">beta</span>
             <p className="flex-1 text-[15px] leading-snug">
-              Em teste. Clique e arraste um texto ou código de barras: a posição muda no código. Errou? Use{' '}
-              <b className="font-semibold">Desfazer</b>. Confira numa impressão antes de usar.
+              Em teste. Clique e arraste um texto ou código de barras: a posição muda no código. Errou? Use o{' '}
+              <b className="font-semibold">Desfazer</b> (seta de voltar). Confira numa impressão antes de
+              usar.
             </p>
             <button className="font-medium text-marca" onClick={() => setAviso(false)}>
               Entendi
